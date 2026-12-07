@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-K1FJSu/Uyq0KZkzLXNjEID85dMrYI23fvdPeJWP69JE='; style-src 'sha256-4SzIHRMhIGxLjcGnw2sSU74I4Hx1opC6OaH5JAeHsaI='; connect-src https://tfhuosvwqnsntkvtmmuu.supabase.co/functions/v1/phone-approve/; img-src data:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light">
+<title>CEO Studio approval</title>
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #FBF7F2; color: #2B2024; font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { width: 100%; max-width: 680px; margin: 0 auto; padding: 18px 16px 56px; }
+h1 { font-size: 23px; line-height: 1.25; margin: 6px 0 6px; }
+h2 { font-size: 17px; margin: 0 0 6px; }
+p { margin: 6px 0; }
+.brand { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #A3263F; font-weight: 700; }
+.box { background: #fff; border: 1px solid #EADFD6; border-radius: 14px; padding: 14px 16px; margin: 12px 0; }
+.muted { color: #6F6066; font-size: 14px; }
+.warn { background: #FFF6E8; border-color: #EFCB91; }
+.bad { background: #FDEEF0; border-color: #E6A4AF; }
+.good { background: #EFF8F1; border-color: #A9D6B5; }
+.btn { display: block; width: 100%; border: 0; border-radius: 12px; padding: 16px; font: 600 18px/1.2 inherit; font-family: inherit; margin: 10px 0; cursor: pointer; text-align: center; text-decoration: none; }
+.btn-main { background: linear-gradient(180deg, #BA3550 0%, #AE2D48 50%, #A3263F 100%); color: #fff; }
+.btn-plain { background: #fff; color: #2B2024; border: 1px solid #D9CBC0; }
+.btn:disabled { opacity: .45; cursor: default; }
+.timer { font-weight: 700; }
+.code { font: 700 28px/1.3 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 2px; text-align: center; margin: 10px 0; word-break: break-all; }
+ul { padding-left: 20px; margin: 6px 0; }
+li { margin: 3px 0; overflow-wrap: anywhere; }
+.tag { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 6px; padding: 0 6px; margin-right: 6px; background: #F3ECE6; color: #5A4A50; }
+.tag.new { background: #E3F3E8; color: #24693A; }
+.tag.removed { background: #FBE6EA; color: #962338; }
+details { margin-top: 8px; }
+summary { cursor: pointer; color: #A3263F; font-weight: 600; }
+pre.diff { font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace; overflow-x: auto; background: #FFFDFB; border: 1px solid #EADFD6; border-radius: 8px; padding: 6px 0; margin: 8px 0; max-height: 70vh; }
+.diff div { padding: 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.diff .a { background: #E6F4EA; }
+.diff .d { background: #FBE8EC; }
+.diff .h { color: #6F6066; background: #F5EFEA; }
+.diff .x { background: #F2B6C1; }
+.diff .y { background: #A9DCB6; }
+.diff .s { color: #6F6066; font-style: italic; }
+.diff .v { color: #A3263F; font-weight: 700; }
+pre.test { font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; background: #FFFDFB; border: 1px solid #EADFD6; border-radius: 8px; padding: 8px; margin: 8px 0; }
+.mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; overflow-wrap: anywhere; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main id="app" hidden>
+  <div class="brand">CEO Studio approval</div>
+
+  <section id="load"><p>Loading the request...</p></section>
+
+  <section id="msg" class="box" hidden><h2 id="msg-title"></h2><p id="msg-text"></p></section>
+
+  <section id="webview" hidden>
+    <h1>Open this in Chrome</h1>
+    <div class="box warn">
+      <p>Telegram opened this inside its own browser, and that browser can't use your fingerprint.</p>
+      <a id="open-chrome" class="btn btn-main" href="#">Open in Chrome</a>
+      <p class="muted">To skip this step next time: in Telegram, open Settings, then Chat Settings, and turn off "In-App Browser".</p>
+    </div>
+  </section>
+
+  <section id="req" hidden>
+    <h1 id="req-title"></h1>
+    <p class="muted" id="req-who"></p>
+    <div class="box" id="cards-box" hidden><h2>What goes live</h2><ul id="cards"></ul><p id="summary" class="muted" hidden></p></div>
+    <div class="box" id="why-box" hidden><h2>Why your phone</h2><ul id="why-list"></ul><p id="why-more" class="muted" hidden></p></div>
+    <div class="box" id="files-box" hidden><h2>Files</h2><p id="files-line"></p><details id="files-details" hidden><summary>See the file names</summary><ul id="files-list"></ul></details></div>
+    <div id="sign-box" hidden></div>
+    <div class="box warn" id="too-big" hidden><h2>Too big for the phone</h2><p id="too-big-text">This change is too big to check on a phone. Push it from the MacBook instead.</p><ul id="too-big-why" class="muted"></ul></div>
+    <div class="box bad" id="req-problem" hidden><h2>Do not approve</h2><p id="req-problem-text"></p></div>
+    <p class="timer" id="timer"></p>
+    <button id="approve" class="btn btn-main" disabled>Approve with my fingerprint</button>
+    <button id="refuse" class="btn btn-plain" disabled>Don't approve</button>
+    <p class="muted" id="uv-note">Your phone asks for your fingerprint (or your screen lock). Nothing goes live without it.</p>
+  </section>
+
+  <section id="enrol" hidden>
+    <h1>Set up phone approvals</h1>
+    <p class="muted" id="enrol-who"></p>
+    <div class="box"><p id="enrol-what"></p><p class="muted">Only do this if you are setting it up right now, at your MacBook.</p></div>
+    <button id="enrol-go" class="btn btn-main">Set up this phone</button>
+    <div id="enrol-step2" class="box warn" hidden><p>One more touch: this checks the new passkey works and gets your phone's signing key ready.</p><button id="enrol-go2" class="btn btn-main">Touch the fingerprint again</button></div>
+    <div id="enrol-code" class="box good" hidden><h2>Your code</h2><div class="code" id="code"></div><p>Type this code on your MacBook. Type it only if the MacBook shows the same code.</p></div>
+    <p class="timer" id="enrol-timer"></p>
+  </section>
+
+  <section id="done" class="box" hidden><h2 id="done-title"></h2><p id="done-text"></p></section>
+</main>
+<script>
+'use strict';
+(() => {
+  // Built by page/build.mjs: the relay's address and CEO Studio's signing PUBLIC key are written in here, and the Macs pin this
+  // exact file (sha256) before every request. This page never sees a password, and the signing key opens only here, in memory,
+  // after her fingerprint, for the files she sees on this screen.
+  const RELAY = 'https://tfhuosvwqnsntkvtmmuu.supabase.co/functions/v1/phone-approve';
+  const UPDATE_KEY = 'MCowBQYDK2VwAyEA1mMe4fg+VCIKlxUuwB1Gq4g27M+s8Idt7e4jvvA0ubM=';
+  const P_APPROVE = 'ceo-studio phone approval v1\n';
+  const P_ENROL = 'ceo-studio phone enrol v1\n';
+  const P_ENROL2 = 'ceo-studio phone enrol v1 second\n';
+  const CODE_P = 'ceo-studio enrol code v1\n';
+  const WRAP_INFO = 'ceo-studio phone wrap v1';
+  const X_INFO = 'ceo-studio phone x25519 v1';
+  const PRF_LABEL = 'ceo-studio sign key v1';
+  // The ONLY files this page signs (same list as phone-approve.mjs SIGNED). The set-up test text is signed under its own label
+  // (P_TEST first), so a test signature can never pass as a program's signature. The value is the kind of file the label promises;
+  // the page checks the bytes really are that kind (review 7 Dec, rev3 M1), because the signature covers the bytes, not the name.
+  const KNOWN = { 'public/ceo-studio/helper.mjs': 'helper', 'src/app/lib/recipe-pack/out/recipes.mjs': 'recipes', 'public/ceo-studio/th-kit.zip': 'zip' };
+  const P_TEST = 'ceo-studio test v1\n';
+  const TEST_MAX = 120;
+  const OUTER_INFO = 'ceo-studio wrap v1 outer';
+  const BAD_WRAP = 'Do not approve: the locked signing key in this request is not for this request (it may have been changed on the way). Nothing was signed. Tell Claude at the MacBook.';
+
+  // Never inside another website's page (a frame could trick a tap).
+  if (window.top !== window.self) return;
+
+  const $ = id => document.getElementById(id);
+  const show = (id, on = true) => { $(id).hidden = !on; };
+  const enc = new TextEncoder();
+  const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+  const sub = crypto.subtle;
+  const sha = async b => new Uint8Array(await sub.digest('SHA-256', typeof b === 'string' ? enc.encode(b) : b));
+  const hex = u => [...u].map(b => b.toString(16).padStart(2, '0')).join('');
+  const cat = (...parts) => { const n = parts.reduce((a, p) => a + p.length, 0), o = new Uint8Array(n); let i = 0; for (const p of parts) { o.set(p, i); i += p.length; } return o; };
+  const b64 = u => { u = new Uint8Array(u); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+  const b64u = u => b64(u).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const unb64 = s => { const bin = atob(s); const o = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) o[i] = bin.charCodeAt(i); return o; };
+  const unb64u = s => unb64(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4));
+  const plain = (s, n = 200) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, ' ').slice(0, n);
+  const kb = n => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+
+  // ---- the link (#r=id.token.key, or ?r= when Chrome was opened from Telegram's browser), then wiped from the address bar ----
+  // The last part (key) opens this request's locked copies of the signing key. It is never sent to the relay.
+  let link = '';
+  const h = new URLSearchParams(location.hash.slice(1)).get('r'), q = new URLSearchParams(location.search).get('r');
+  link = h || q || sessionStorage.getItem('cs-r') || '';
+  if (h || q) { sessionStorage.setItem('cs-r', link); history.replaceState(null, '', location.pathname); }
+  const lm = link.match(/^([0-9a-f]{32})\.([A-Za-z0-9_-]{20,100})\.([A-Za-z0-9_-]{43})$/);
+  show('app');
+
+  function message(title, text, cls) {
+    show('load', false);
+    $('msg').className = `box ${cls || ''}`;
+    $('msg-title').textContent = title;
+    $('msg-text').textContent = text;
+    show('msg');
+  }
+  function finish(title, text, cls) {
+    sessionStorage.removeItem('cs-r');
+    for (const s of ['req', 'enrol', 'msg', 'load']) show(s, false);
+    $('done').className = `box ${cls || ''}`;
+    $('done-title').textContent = title;
+    $('done-text').textContent = text;
+    show('done');
+  }
+
+  const ua = navigator.userAgent;
+  const android = /Android/i.test(ua);
+  const webview = /; wv\)/.test(ua) || /Telegram/i.test(ua) || !window.PublicKeyCredential;
+  if (webview) {
+    show('load', false);
+    show('webview');
+    if (android && lm) $('open-chrome').href = `intent://${location.host}${location.pathname}?r=${encodeURIComponent(link)}#Intent;scheme=https;package=com.android.chrome;end`;
+    else { $('open-chrome').hidden = true; }
+    return;
+  }
+  if (!lm) { message('This link is not complete', 'Open the newest link from Telegram again.', 'warn'); return; }
+  const [, ID, TOKEN, WK] = lm;
+
+  async function relay(action, body) {
+    const r = await fetch(`${RELAY}/${action}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: ID, token: TOKEN, ...body }), cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
+    let j = null;
+    try { j = await r.json(); } catch (e) { /* not JSON */ }
+    if (!r.ok || !j || j.ok !== true) throw new Error((j && j.error) || `HTTP ${r.status}`);
+    return j;
+  }
+
+  // ---- WebAuthn ----
+  function assertionOut(c) {
+    const r = c.response;
+    return { cred: b64u(c.rawId), clientDataJSON: b64u(r.clientDataJSON), authenticatorData: b64u(r.authenticatorData), signature: b64u(r.signature), userHandle: r.userHandle && r.userHandle.byteLength ? b64u(r.userHandle) : null };
+  }
+  async function touch(challenge, creds, prf) {
+    const pk = { challenge, rpId: location.hostname, userVerification: 'required', timeout: 180000,
+      allowCredentials: creds.map(id => ({ type: 'public-key', id: unb64u(id), transports: ['internal', 'hybrid'] })) };
+    if (prf) pk.extensions = { prf: { eval: { first: await sha(PRF_LABEL) } } };
+    const c = await navigator.credentials.get({ publicKey: pk });
+    const ext = c.getClientExtensionResults ? c.getClientExtensionResults() : {};
+    const out = ext && ext.prf && ext.prf.results && ext.prf.results.first;
+    return { a: assertionOut(c), prf: out ? new Uint8Array(out) : null };
+  }
+  // The phone's own X25519 key, made from the passkey's PRF secret (never leaves this page; the MacBook got only its public half).
+  async function phoneKey(prf) {
+    const base = await sub.importKey('raw', prf, 'HKDF', false, ['deriveBits']);
+    const seed = new Uint8Array(await sub.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: enc.encode(X_INFO) }, base, 256));
+    const pkcs8 = cat(new Uint8Array([0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x6e, 0x04, 0x22, 0x04, 0x20]), seed);
+    seed.fill(0);
+    const priv = await sub.importKey('pkcs8', pkcs8, { name: 'X25519' }, true, ['deriveBits']);
+    pkcs8.fill(0);
+    const jwk = await sub.exportKey('jwk', priv);
+    return { priv, x: jwk.x };
+  }
+  // Opens the second lock around each locked copy of the signing key. Its key comes from the link's last part and this exact
+  // request, so a copy saved from an earlier request, or moved into another request, does not open: then nothing is signed.
+  async function openWraps(wraps) {
+    const out = {};
+    if (!wraps) return out;
+    if (typeof wraps !== 'object' || Array.isArray(wraps)) throw new Error(BAD_WRAP);
+    const reqSha = await sha(MB);
+    const wkRaw = unb64u(WK);
+    const base = await sub.importKey('raw', wkRaw, 'HKDF', false, ['deriveBits']);
+    wkRaw.fill(0);
+    const kBits = new Uint8Array(await sub.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: reqSha, info: enc.encode(OUTER_INFO) }, base, 256));
+    const aes = await sub.importKey('raw', kBits, 'AES-GCM', false, ['decrypt']);
+    kBits.fill(0);
+    for (const cred of Object.keys(wraps)) {
+      const w = wraps[cred];
+      if (!w || w.v !== 2 || w.outer !== true || w.cred !== cred || typeof w.iv !== 'string' || typeof w.ct !== 'string') throw new Error(BAD_WRAP);
+      let pt, inner;
+      try { pt = new Uint8Array(await sub.decrypt({ name: 'AES-GCM', iv: unb64u(w.iv), additionalData: enc.encode(`${OUTER_INFO} req=${hex(reqSha)} cred=${cred}`) }, aes, unb64u(w.ct))); } catch (e) { throw new Error(BAD_WRAP); }
+      try { inner = JSON.parse(td.decode(pt)); } catch (e) { throw new Error(BAD_WRAP); }
+      pt.fill(0);
+      out[cred] = inner;
+    }
+    return out;
+  }
+  async function unwrapAndSign(prf, cred, wraps, items) {
+    const w = wraps && wraps[cred];
+    if (!w || w.v !== 1 || w.cred !== cred || w.pub !== UPDATE_KEY) throw new Error('This passkey has no signing key set up for it.');
+    const me = await phoneKey(prf);
+    if (w.x !== me.x) throw new Error('The signing key was locked to another phone key.');
+    const ephRaw = unb64u(w.eph), xRaw = unb64u(me.x);
+    const eph = await sub.importKey('raw', ephRaw, { name: 'X25519' }, false, []);
+    const shared = new Uint8Array(await sub.deriveBits({ name: 'X25519', public: eph }, me.priv, 256));
+    if (shared.every(b => b === 0)) throw new Error('Bad key.');
+    const hk = await sub.importKey('raw', shared, 'HKDF', false, ['deriveBits']);
+    shared.fill(0);
+    const kBits = new Uint8Array(await sub.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: cat(ephRaw, xRaw), info: enc.encode(WRAP_INFO) }, hk, 256));
+    const aes = await sub.importKey('raw', kBits, 'AES-GCM', false, ['decrypt']);
+    kBits.fill(0);
+    let der;
+    try { der = new Uint8Array(await sub.decrypt({ name: 'AES-GCM', iv: unb64u(w.iv), additionalData: enc.encode(`${WRAP_INFO} cred=${cred} pub=${UPDATE_KEY}`) }, aes, unb64u(w.ct))); } catch (e) { throw new Error('The signing key did not open with this passkey.'); }
+    const key = await sub.importKey('pkcs8', der, { name: 'Ed25519' }, false, ['sign']);
+    der.fill(0);
+    const pub = await sub.importKey('spki', unb64(UPDATE_KEY), { name: 'Ed25519' }, false, ['verify']);
+    const sigs = [];
+    for (const it of items) {
+      const sig = new Uint8Array(await sub.sign({ name: 'Ed25519' }, key, it.bytes));
+      if (!(await sub.verify({ name: 'Ed25519' }, pub, sig, it.bytes))) throw new Error('A signature did not check out with CEO Studio\'s key.');
+      sigs.push({ sha256: it.sha256, sig: b64(sig) });
+    }
+    return sigs;
+  }
+  const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  async function codeOf(cred, attObj, x) {   // same rule as phone-approve.mjs codeOf
+    const hsh = await sha(`${CODE_P}${cred}\n${attObj}\n${x || ''}`);
+    let bits = 0, val = 0, s = '';
+    for (const byte of hsh) { val = ((val << 8) | byte) & 0xffff; bits += 8; while (bits >= 5 && s.length < 12) { s += B32[(val >>> (bits - 5)) & 31]; bits -= 5; } if (s.length >= 12) break; }
+    return `${s.slice(0, 4)}-${s.slice(4, 8)}-${s.slice(8, 12)}`;
+  }
+
+  // ---- what the bytes are (review 7 Dec, rev3 M1): the kind of each file and its signing key lines, checked here from the exact bytes ----
+  // Her signature covers the bytes only (not the file name), so this page makes sure the bytes really are the kind of file the label
+  // says, and that no text file sets, holds or newly uses a signing key other than the one pinned line.
+  const td = new TextDecoder('utf-8');
+  const tdf = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+  // Text = valid UTF-8 with no NUL byte (decided by the content, never by the name). A BOM is kept, so two different files never read the same.
+  const textOf = u => { if (u.indexOf(0) !== -1) return null; try { return tdf.decode(u); } catch (e) { return null; } };
+  const PIN = `const UPDATE_KEY = '${UPDATE_KEY}';`;   // the one line that may name CEO Studio's signing key
+  const JS_LINES = /\r\n|\r|\n|\u2028|\u2029/;         // every line break JavaScript itself knows
+  const PACK = /^\/\/ CS_PACK_V=\d{13}$/;               // the steps program's version line (members' helper reads it the same way)
+  const PACK_M = /^\/\/ CS_PACK_V=\d{13}$/m;
+  const LOOSE_PACK = /^\s*\/[/*]\s*CS_PACK_V/;
+  const HELPER_TAG = '// CEO-STUDIO-HELPER';            // members' helpers take a new helper only if it starts with this
+  const KIND_NAME = { helper: 'CEO Studio\'s helper program', recipes: 'CEO Studio\'s steps program', zip: 'the toolbox (a zip file)' };
+  // helper = text with the pinned key line exactly once and no steps program version line; steps program = text with exactly one
+  // version line, inside its opening // comment, no key line, and not starting like a helper; toolbox = a zip (its own checks below).
+  // So bytes signed as one kind can never be taken as another kind by members' helpers.
+  function kindOf(u) {
+    if (u.length >= 4 && u[0] === 0x50 && u[1] === 0x4b && u[2] === 3 && u[3] === 4) {
+      if (PACK_M.test(td.decode(u))) return { kind: null, why: 'it is a zip that also carries a steps program version line' };
+      return { kind: 'zip' };
+    }
+    const t = textOf(u);
+    if (t == null) return { kind: null, why: 'it is neither plain text nor a zip' };
+    const lines = t.split(JS_LINES);
+    let pins = 0, packs = 0, packAt = -1, head = 0;
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i] === PIN) pins++;
+      if (LOOSE_PACK.test(lines[i])) { packs++; packAt = i; }
+    }
+    while (head < lines.length && head < 10 && lines[head].startsWith('//')) head++;
+    const helperStart = t.startsWith(HELPER_TAG);
+    if (pins === 0 && packs === 1 && packAt < head && PACK.test(lines[packAt]) && !helperStart) return { kind: 'recipes' };
+    if (pins === 1 && packs === 0) return { kind: 'helper' };
+    return { kind: null, why: pins > 1 ? 'it carries the signing key line more than once' : packs > 1 ? 'it has more than one steps program version line'
+      : (pins && packs) ? 'it looks like both the helper and the steps program' : (packs && helperStart) ? 'it starts like the helper but carries a steps program version line'
+      : packs ? 'its steps program version line is not a plain "// CS_PACK_V=" line in its opening comment'
+      : 'it is neither the helper (one signing key line) nor the steps program (a version line in its opening comment)' };
+  }
+  // Any line, in any text file whatever its label, that sets UPDATE_KEY or holds a signing key, other than the exact pinned line, is
+  // refused. Escapes (_, \u{5f}, \x5f) are read too. This is a text check, not a JavaScript reader: what it can't see, she sees in the diff.
+  const KEY_HINT = /UPDATE_KEY|MCowBQYDK2VwAyEA|302[aA]300506032[bB]6570032100/;
+  const SPKI = /MCowBQYDK2VwAyEA|302[aA]300506032[bB]6570032100/;   // the start of an Ed25519 public key (base64 and hex)
+  const KEY_RULES = [
+    /\b(?:const|let|var)\b[^;]*\bUPDATE_KEY\b/,
+    /\bUPDATE_KEY\s*(?:\*\*|<<|>>>?|&&|\|\||\?\?|[-+*/%&|^])?=(?![=>])/,
+    /\bUPDATE_KEY\s*:/,
+    /(['"`])UPDATE_KEY\1/,
+    /\b(?:function|class)\b[^{]*\bUPDATE_KEY\b/,
+    /\b(?:get|set|as)\s+UPDATE_KEY\b/,
+    /\b(?:import|export)\b[^;]*\bUPDATE_KEY\b/,
+    /\bcatch\s*\(\s*UPDATE_KEY\b/,
+    /\bUPDATE_KEY\s*=>/,
+    /(?<!\b(?:if|while|for|switch)\s*)\([^()]*\bUPDATE_KEY\b[^()]*\)\s*(?:=>|\{)/,
+    /^\s*(?:\.\.\.)?UPDATE_KEY\s*(?:[,;})\]=]|$)/,
+    /[[{]\s*(?:\.\.\.)?UPDATE_KEY\s*(?:[,}\]=]|$)/,
+    /,\s*(?:\.\.\.)?UPDATE_KEY\s*(?:[}\]=]|$)/,
+    /\bUPDATE_KEY\s*$/,
+  ];
+  const unEsc = s => s.replace(/\\u\{([0-9a-fA-F]{1,6})\}|\\u([0-9a-fA-F]{4})|\\x([0-9a-fA-F]{2})/g, (m, a, b, c) => { const n = parseInt(a || b || c, 16); return n <= 0x10ffff ? String.fromCodePoint(n) : m; });
+  const keyForms = l => (l.includes('\\') ? [l, unEsc(l)] : [l]);
+  const keyLine = l => l !== PIN && keyForms(l).some(f => KEY_HINT.test(f));
+  function keyGuard(text, isHelper) {
+    const lines = text.split(JS_LINES);
+    let pins = 0;
+    for (let i = 0; i < lines.length; i++) {
+      const l = lines[i];
+      if (l === PIN) { pins++; continue; }
+      for (const f of keyForms(l)) {
+        if (KEY_HINT.test(f) && (SPKI.test(f) || KEY_RULES.some(r => r.test(f)))) return `This program changes CEO Studio's signing key (line ${i + 1} sets or holds a signing key; only the one pinned key line may). Never sign that from the phone.`;
+      }
+    }
+    if (isHelper && pins !== 1) return `This program changes CEO Studio's signing key (its pinned key line is ${pins ? `there ${pins} times` : 'missing'}). Never sign that from the phone.`;
+    return null;
+  }
+  // Lines that use the signing key (other than the pinned one) may not be added, removed or changed compared with the version
+  // signed before: such a change is signed by hand at the MacBook.
+  function keyLinesSame(before, after) {
+    const count = t => { const m = new Map(); t.split(JS_LINES).forEach((l, i) => { if (keyLine(l)) { const e = m.get(l) || { n: 0, at: i + 1 }; e.n++; m.set(l, e); } }); return m; };
+    const A = count(before), B = count(after);
+    for (const [l, e] of B) if (!A.has(l) || A.get(l).n < e.n) return `This change adds or changes a line that uses CEO Studio's signing key (line ${e.at}). Never sign that from the phone: it is signed by hand at the MacBook.`;
+    for (const [l, e] of A) if (!B.has(l) || B.get(l).n < e.n) return `This change removes or changes a line that used CEO Studio's signing key (line ${e.at} of the earlier version). Never sign that from the phone: it is signed by hand at the MacBook.`;
+    return null;
+  }
+
+  // ---- what changed (rev3 M2), computed here from the exact bytes: every change is shown in full, or Approve stays off ----
+  function diffOps(a, b, maxD) {   // Myers diff of two lists (lines, or words inside one line); null when there are too many changes
+    let s = 0;
+    while (s < a.length && s < b.length && a[s] === b[s]) s++;
+    let ea = a.length, eb = b.length;
+    while (ea > s && eb > s && a[ea - 1] === b[eb - 1]) { ea--; eb--; }
+    const N = ea - s, M = eb - s, MAX = N + M, off = MAX + 1;
+    const ops = [];
+    for (let i = 0; i < s; i++) ops.push(['=', i, i]);
+    if (MAX > 0) {
+      const v = new Int32Array(2 * MAX + 3), trace = [];
+      let found = -1;
+      outer: for (let d = 0; d <= Math.min(MAX, maxD); d++) {
+        trace.push(v.slice(off - d, off + d + 1));
+        for (let k = -d; k <= d; k += 2) {
+          let x = (k === -d || (k !== d && v[off + k - 1] < v[off + k + 1])) ? v[off + k + 1] : v[off + k - 1] + 1;
+          let y = x - k;
+          while (x < N && y < M && a[s + x] === b[s + y]) { x++; y++; }
+          v[off + k] = x;
+          if (x >= N && y >= M) { found = d; break outer; }
+        }
+      }
+      if (found < 0) return null;
+      const mid = [];
+      let x = N, y = M;
+      for (let d = found; d > 0; d--) {
+        const V = trace[d], g = kk => V[kk + d], k = x - y;
+        const pk = (k === -d || (k !== d && g(k - 1) < g(k + 1))) ? k + 1 : k - 1;
+        const px = g(pk), py = px - pk;
+        while (x > px && y > py) { mid.push(['=', s + x - 1, s + y - 1]); x--; y--; }
+        if (x === px) mid.push(['+', -1, s + py]); else mid.push(['-', s + px, -1]);
+        x = px; y = py;
+      }
+      while (x > 0 && y > 0) { mid.push(['=', s + x - 1, s + y - 1]); x--; y--; }
+      for (let i = mid.length - 1; i >= 0; i--) ops.push(mid[i]);
+    }
+    for (let i = 0; i < a.length - ea; i++) ops.push(['=', ea + i, eb + i]);
+    return ops;
+  }
+  // MAX_D: most changed lines; SHOW_*: most lines / characters one file (or the whole toolbox) may show; LONG: a line this long is
+  // shortened around its changes; CTX: characters kept each side of a change; LINE_FULL: the longest change shown; MID_SMALL: up to this
+  // much changed in one long line, one window around it; WORD_D: most word changes inside one line.
+  const MAX_D = 3000, SHOW_LINES = 4000, SHOW_CHARS = 600000, LONG = 400, CTX = 60, LINE_FULL = 20000, MID_SMALL = 2000, WORD_D = 400, KIT_ROWS = 300;
+  // Characters that do not show, or show as something else (controls, odd spaces, zero-width, direction marks, BOM, tags, variation
+  // selectors): written as ⟨U+XXXX⟩ so she sees them.
+  const INVIS_SRC = '[\\u0000-\\u0008\\u000b-\\u001f\\u007f-\\u00a0\\u00ad\\u034f\\u061c\\u115f\\u1160\\u17b4\\u17b5\\u180b-\\u180f\\u2000-\\u200f\\u2028-\\u202f\\u205f-\\u206f\\u3000\\u3164\\ufe00-\\ufe0f\\ufeff\\uffa0\\ufff0-\\ufffb\\u{e0000}-\\u{e0fff}\\u{1d173}-\\u{1d17a}]';
+  const INVIS = new RegExp(INVIS_SRC, 'gu'), INVIS1 = new RegExp(INVIS_SRC, 'u');
+  const uName = c => `⟨U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}⟩`;
+  const visStr = s => String(s).replace(INVIS, uName);
+  function addText(parent, s, cls) {
+    let last = 0;
+    const put = t => parent.append(cls ? el('span', t, cls) : document.createTextNode(t));
+    for (const m of s.matchAll(INVIS)) {
+      if (m.index > last) put(s.slice(last, m.index));
+      parent.append(el('span', uName(m[0]), cls ? `${cls} v` : 'v'));
+      last = m.index + m[0].length;
+    }
+    if (last < s.length) put(s.slice(last));
+  }
+  const hiS = c => c >= 0xd800 && c <= 0xdbff, loS = c => c >= 0xdc00 && c <= 0xdfff;   // never cut a character in two
+  const headOf = (s, n) => s.slice(0, n < s.length && loS(s.charCodeAt(n)) ? n + 1 : n);
+  const tailOf = (s, n) => { let i = Math.max(0, s.length - n); if (i > 0 && loS(s.charCodeAt(i))) i--; return s.slice(i); };
+  function trimSame(x, y) {   // the start and end two lines share
+    const n = Math.min(x.length, y.length);
+    let p = 0;
+    while (p < n && x.charCodeAt(p) === y.charCodeAt(p)) p++;
+    if (p > 0 && hiS(x.charCodeAt(p - 1))) p--;
+    let s = 0;
+    while (s < n - p && x.charCodeAt(x.length - 1 - s) === y.charCodeAt(y.length - 1 - s)) s++;
+    if (s > 0 && loS(x.charCodeAt(x.length - s))) s--;
+    return { p, s };
+  }
+  // One line of a removed/added pair: the change itself in full, the text both lines share shortened (in a long line) to CTX
+  // characters each side, with "…N characters same before/after…". Returns the characters shown.
+  function windowLine(div, line, p, s, hl, long) {
+    let n = 0;
+    const put = (t, cls) => { addText(div, t, cls); n += t.length; };
+    const note = t => div.append(el('span', t, 's'));
+    const pre = line.slice(0, p), mid = line.slice(p, line.length - s), post = line.slice(line.length - s);
+    if (long && pre.length > CTX + 40) { const t = tailOf(pre, CTX); note(`…${pre.length - t.length} characters same before… `); put(t); } else put(pre);
+    if (mid) put(mid, hl);
+    if (long && post.length > CTX + 40) { const t = headOf(post, CTX); put(t); note(` …${post.length - t.length} characters same after…`); } else put(post);
+    return n;
+  }
+  const WORDS = /[\p{L}\p{N}_$]+|\s+|[^]/gu;
+  // Two lines as runs of same / removed / added text (for a long line with changes far apart): by words first, and by single
+  // characters (only the part that differs) when one long word holds the changes.
+  function segsOf(A, B, head, tail) {
+    const ops = diffOps(A, B, WORD_D);
+    if (!ops) return null;
+    const sa = [], sb = [];
+    let changed = 0;
+    const push = (arr, t, s) => { if (!s) return; const L = arr[arr.length - 1]; if (L && L.t === t) L.s += s; else arr.push({ t, s }); };
+    push(sa, '=', head); push(sb, '=', head);
+    for (const o of ops) {
+      if (o[0] === '=') { push(sa, '=', A[o[1]]); push(sb, '=', B[o[2]]); } else if (o[0] === '-') { push(sa, '-', A[o[1]]); changed += A[o[1]].length; } else { push(sb, '+', B[o[2]]); changed += B[o[2]].length; }
+    }
+    push(sa, '=', tail); push(sb, '=', tail);
+    return { sa, sb, changed };
+  }
+  const wordSegs = (x, y) => segsOf(x.match(WORDS) || [], y.match(WORDS) || [], '', '');
+  const charSegs = (x, y, p, s) => segsOf(Array.from(x.slice(p, x.length - s)), Array.from(y.slice(p, y.length - s)), x.slice(0, p), x.slice(x.length - s));
+  function segsLine(div, segs, hl) {
+    let n = 0;
+    const put = (t, cls) => { addText(div, t, cls); n += t.length; };
+    const note = t => div.append(el('span', t, 's'));
+    segs.forEach((g, i) => {
+      if (g.t !== '=') { put(g.s, hl); return; }
+      const s = g.s, first = i === 0, last = i === segs.length - 1;
+      if (s.length <= (first || last ? CTX : 2 * CTX) + 40) { put(s); return; }
+      if (first && last) { put(s); return; }
+      if (first) { const t = tailOf(s, CTX); note(`…${s.length - t.length} characters same before… `); put(t); return; }
+      if (last) { const t = headOf(s, CTX); put(t); note(` …${s.length - t.length} characters same after…`); return; }
+      const h = headOf(s, CTX), t = tailOf(s, CTX);
+      put(h); note(` …${s.length - h.length - t.length} characters same… `); put(t);
+    });
+    return n;
+  }
+  function diffView(aText, bText, budget) {   // budget { lines, chars } is shared by every file of one item
+    const a = aText.split('\n'), b = bText.split('\n');
+    const wrap = el('div');
+    const ops = diffOps(a, b, MAX_D);
+    if (!ops) { wrap.append(el('p', 'Too many changes to show line by line here.', 'muted')); return { wrap, add: null, del: null, full: false, why: `more than ${MAX_D} lines changed` }; }
+    let add = 0, del = 0;
+    for (const o of ops) { if (o[0] === '+') add++; else if (o[0] === '-') del++; }
+    if (!add && !del) {
+      wrap.append(el('p', 'No line changed.', 'muted'));
+      return aText === bText ? { wrap, add, del, full: true } : { wrap, add, del, full: false, why: 'the bytes differ but no line shows it' };
+    }
+    const st = { full: true, why: '' };
+    const over = why => { if (st.full) { st.full = false; st.why = why; } };
+    const take = (n, c) => { budget.lines -= n; budget.chars -= c; return budget.lines >= 0 && budget.chars >= 0; };
+    const keep = new Uint8Array(ops.length);
+    ops.forEach((o, i) => { if (o[0] !== '=') for (let j = Math.max(0, i - 3); j <= Math.min(ops.length - 1, i + 3); j++) keep[j] = 1; });
+    const pre = el('pre', null, 'diff');
+    const lineDiv = (sign, cls) => { const d = el('div', null, cls); d.append(document.createTextNode(`${sign} `)); return d; };
+    const solo = (sign, line) => {
+      const d = lineDiv(sign, sign === '+' ? 'a' : 'd');
+      if (line.length > LINE_FULL) {
+        over(`a ${sign === '+' ? 'new' : 'removed'} line of ${line.length} characters is too long to show in full`);
+        d.append(el('span', `(a line of ${line.length} characters: too long to show here)`, 's')); pre.append(d); return take(1, 60);
+      }
+      addText(d, line); pre.append(d); return take(1, line.length);
+    };
+    const pair = (x, y) => {
+      const long = x.length > LONG || y.length > LONG, { p, s } = trimSame(x, y);
+      const mx = x.length - p - s, my = y.length - p - s;
+      const dx = lineDiv('-', 'd'), dy = lineDiv('+', 'a');
+      if (!long || mx + my <= MID_SMALL) { const n = windowLine(dx, x, p, s, 'x', long) + windowLine(dy, y, p, s, 'y', long); pre.append(dx, dy); return take(2, n); }
+      let sg = wordSegs(x, y);   // changes far apart in one long line: each change with its own window
+      if (!sg || sg.changed > LINE_FULL) sg = charSegs(x, y, p, s);
+      if (sg && sg.changed <= LINE_FULL) { const n = segsLine(dx, sg.sa, 'x') + segsLine(dy, sg.sb, 'y'); pre.append(dx, dy); return take(2, n); }
+      if (mx <= LINE_FULL && my <= LINE_FULL) { const n = windowLine(dx, x, p, s, 'x', true) + windowLine(dy, y, p, s, 'y', true); pre.append(dx, dy); return take(2, n); }
+      over(`a changed line of ${Math.max(x.length, y.length)} characters has too much changed in it to show in full`);
+      dx.append(el('span', `(a line of ${x.length} characters)`, 's')); dy.append(el('span', `(changed into a line of ${y.length} characters: too much changed to show here)`, 's'));
+      pre.append(dx, dy); return take(2, 120);
+    };
+    let gap = false, i = 0, room = true;
+    while (i < ops.length && room) {
+      if (!keep[i]) { gap = true; i++; continue; }
+      const o = ops[i];
+      if (gap || i === 0) { pre.append(el('div', `@@ line ${o[0] === '+' ? o[2] + 1 : o[1] + 1}`, 'h')); gap = false; room = take(1, 0); if (!room) break; }
+      if (o[0] === '=') {   // a line around a change (the same before and after)
+        const line = a[o[1]], d = lineDiv(' ', '');
+        if (line.length > LONG) { addText(d, headOf(line, 200)); d.append(el('span', ` …(${line.length - headOf(line, 200).length} more characters, unchanged)`, 's')); } else addText(d, line);
+        pre.append(d); room = take(1, Math.min(line.length, 200)); i++; continue;
+      }
+      const dels = [], adds = [];   // one block of changes: removed lines paired with added lines, in order
+      while (i < ops.length && ops[i][0] !== '=') { if (ops[i][0] === '-') dels.push(a[ops[i][1]]); else adds.push(b[ops[i][2]]); i++; }
+      const np = Math.min(dels.length, adds.length);
+      for (let k = 0; k < np && room; k++) room = pair(dels[k], adds[k]);
+      for (let k = np; k < dels.length && room; k++) room = solo('-', dels[k]);
+      for (let k = np; k < adds.length && room; k++) room = solo('+', adds[k]);
+    }
+    if (!room) { over(`more changes than this page can show in full (over ${SHOW_LINES} lines or ${SHOW_CHARS} characters)`); pre.append(el('div', `... more changes not shown (${add} lines added, ${del} removed in all)`, 'h')); }
+    wrap.append(pre);
+    return { wrap, add, del, full: st.full, why: st.why };
+  }
+
+  // ---- the toolbox (zip): read strictly, every file unpacked and compared by the sha256 of its real content ----
+  const CRC_T = (() => { const t = new Int32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c; } return t; })();
+  const crc32 = u => { let c = -1; for (let i = 0; i < u.length; i++) c = CRC_T[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; };
+  async function inflate(raw, usize) {   // never more than the size the zip says
+    const out = new Uint8Array(usize), rd = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+    let n = 0;
+    for (;;) {
+      const { done, value } = await rd.read();
+      if (done) break;
+      if (n + value.length > usize) { rd.cancel().catch(() => {}); throw new Error('bigger than it says'); }
+      out.set(value, n); n += value.length;
+    }
+    if (n !== usize) throw new Error('smaller than it says');
+    return out;
+  }
+  const ZIP_ENTRY_MAX = 16 * 1048576, ZIP_TOTAL_MAX = 64 * 1048576;
+  const EXTRA_OK = new Set([0x5455, 0x7875, 0x000a, 0x5855]);   // time stamps and Unix owner only (never a second name, never ZIP64)
+  async function zipRead(u, what) {
+    const no = t => new Error(`${what} is not a plain zip this page can check (${t}), so this page will not sign it.`);
+    const L = u.length;
+    if (L < 22) throw no('it is too short');
+    const dv = new DataView(u.buffer, u.byteOffset, L), r16 = i => dv.getUint16(i, true), r32 = i => dv.getUint32(i, true);
+    const e = L - 22;
+    if (r32(e) !== 0x06054b50) throw no('it does not end with a plain zip end record: a zip comment or extra bytes at the end');
+    const cnt = r16(e + 10), cdSize = r32(e + 12), cdOff = r32(e + 16);
+    if (r16(e + 4) || r16(e + 6) || r16(e + 8) !== cnt || r16(e + 20)) throw no('a split zip, or a zip comment');
+    if (cnt === 0xffff || cdSize === 0xffffffff || cdOff === 0xffffffff) throw no('a ZIP64 zip');
+    if (cdOff + cdSize !== e) throw no('its table of contents is not where it says');
+    const extraOk = (p, n) => { const end = p + n; while (p < end) { if (p + 4 > end) return false; const len = r16(p + 2); if (!EXTRA_OK.has(r16(p)) || p + 4 + len > end) return false; p += 4 + len; } return p === end; };
+    const ents = [];
+    let p = cdOff;
+    for (let i = 0; i < cnt; i++) {
+      if (p + 46 > e || r32(p) !== 0x02014b50) throw no('a damaged table of contents');
+      const made = r16(p + 4), flags = r16(p + 8), method = r16(p + 10), crc = r32(p + 16), csize = r32(p + 20), usize = r32(p + 24);
+      const nl = r16(p + 28), xl = r16(p + 30), cl = r16(p + 32), ext = r32(p + 38), lho = r32(p + 42);
+      if (p + 46 + nl + xl + cl > e) throw no('a damaged table of contents');
+      if (r16(p + 34) || cl) throw no('a split zip, or a file comment');
+      if (!nl || nl > 1024) throw no('a file with no name or a very long name');
+      if (!extraOk(p + 46 + nl, xl) || csize === 0xffffffff || usize === 0xffffffff || lho === 0xffffffff) throw no('a ZIP64 entry, or extra data this page does not know');
+      if (flags & 0x2041) throw no('a file locked with a password');
+      if (method !== 0 && method !== 8) throw no(`a file packed in a way this page does not know (method ${method})`);
+      ents.push({ flags, method, crc, csize, usize, lho, nameB: u.subarray(p + 46, p + 46 + nl), mode: (made >> 8) === 3 ? ext >>> 16 : 0 });
+      p += 46 + nl + xl + cl;
+    }
+    if (p !== e) throw no('extra bytes in its table of contents');
+    const seen = new Set(), files = new Set();
+    for (const x of ents) {
+      let name = '';
+      if (x.nameB.every(c => c >= 0x20 && c < 0x7f)) name = String.fromCharCode(...x.nameB);
+      else { if (!(x.flags & 0x800)) throw no('a file name that is not plain text'); try { name = tdf.decode(x.nameB); } catch (er) { throw no('a file name that is not plain text'); } }
+      const segs = name.split('/');
+      if (name.length > 400 || /[\u0000-\u001f\u007f-\u009f\\:]/.test(name) || INVIS1.test(name) || name.startsWith('/') || segs.some((g, k) => g === '..' || g === '.' || (g === '' && k !== segs.length - 1))) throw no(`an unsafe file name: ${plain(visStr(name), 120)}`);
+      x.name = name; x.dir = name.endsWith('/'); x.key = (x.dir ? name.slice(0, -1) : name).normalize('NFC').toLowerCase();
+      if (seen.has(x.key)) throw no(`two files with the same name: ${plain(name, 120)}`);
+      seen.add(x.key);
+      const type = x.mode & 0o170000;
+      if (type && type !== 0o100000 && type !== 0o040000) throw no(`a link or special file: ${plain(name, 120)}`);
+      if (type && (type === 0o040000) !== x.dir) throw no(`a folder that is marked as a file, or the other way round: ${plain(name, 120)}`);
+      if (x.dir && x.usize) throw no(`a folder with content: ${plain(name, 120)}`);
+      if (!x.dir) files.add(x.key);
+    }
+    for (const x of ents) { const parts = x.key.split('/'); for (let k = 1; k < parts.length; k++) if (files.has(parts.slice(0, k).join('/'))) throw no(`a name used both as a file and as a folder: ${plain(x.name, 120)}`); }
+    let pos = 0, total = 0;
+    for (const x of [...ents].sort((m, n) => m.lho - n.lho)) {
+      const nm = plain(x.name, 120);
+      if (x.lho !== pos) throw no('gaps or overlaps between the files inside');
+      if (x.lho + 30 > cdOff || r32(x.lho) !== 0x04034b50) throw no(`a damaged file header: ${nm}`);
+      const lf = r16(x.lho + 6), lm = r16(x.lho + 8), lcrc = r32(x.lho + 14), lcs = r32(x.lho + 18), lus = r32(x.lho + 22), lnl = r16(x.lho + 26), lxl = r16(x.lho + 28);
+      const ds = x.lho + 30 + lnl + lxl;
+      if (ds > cdOff || !extraOk(x.lho + 30 + lnl, lxl)) throw no(`a damaged file header: ${nm}`);
+      const ln = u.subarray(x.lho + 30, x.lho + 30 + lnl);
+      if (lnl !== x.nameB.length || ln.some((c, k) => c !== x.nameB[k]) || lm !== x.method || (lf & 0x2849) !== (x.flags & 0x2849)) throw no(`a file whose own header disagrees with the table of contents (name or packing): ${nm}`);
+      let de = ds + x.csize;
+      if (de > cdOff) throw no(`a file that runs past its space: ${nm}`);
+      if (x.flags & 8) {   // sizes written after the data: they must be there and match
+        if (!((lcrc === x.crc && lcs === x.csize && lus === x.usize) || (lcrc === 0 && lcs === 0 && lus === 0))) throw no(`a file whose own header disagrees with the table of contents (size): ${nm}`);
+        let q = de;
+        if (q + 4 <= cdOff && r32(q) === 0x08074b50) q += 4;
+        if (q + 12 > cdOff || r32(q) !== x.crc || r32(q + 4) !== x.csize || r32(q + 8) !== x.usize) throw no(`a file whose sizes after the data can not be checked: ${nm}`);
+        de = q + 12;
+      } else if (lcrc !== x.crc || lcs !== x.csize || lus !== x.usize) throw no(`a file whose own header disagrees with the table of contents (size): ${nm}`);
+      if (x.usize > ZIP_ENTRY_MAX || (total += x.usize) > ZIP_TOTAL_MAX) throw no('files too big to check here');
+      if (x.method === 0 && x.csize !== x.usize) throw no(`a file whose sizes disagree: ${nm}`);
+      const raw = u.subarray(ds, ds + x.csize);
+      let data;
+      try { data = x.method === 0 ? raw : await inflate(raw, x.usize); } catch (er) { throw no(`a file that does not unpack cleanly: ${nm}`); }
+      if (data.length !== x.usize || crc32(data) !== x.crc) throw no(`a file whose check number does not match its content: ${nm}`);
+      x.data = data; x.sha = hex(await sha(data));
+      pos = de;
+    }
+    if (pos !== cdOff) throw no('extra bytes before its table of contents');
+    const out = new Map();
+    for (const x of ents) out.set(x.name, { dir: x.dir, perm: x.mode & 0o777, data: x.data, sha: x.sha });
+    return out;
+  }
+  const MEDIA = { ttf: 'Font', otf: 'Font', woff: 'Font', woff2: 'Font', png: 'Picture', jpg: 'Picture', jpeg: 'Picture', gif: 'Picture', webp: 'Picture' };
+  function mediaOf(name, u) {   // a font or picture by its name AND its first bytes
+    const ext = ((name.match(/\.([A-Za-z0-9]+)$/) || [])[1] || '').toLowerCase();
+    if (!MEDIA[ext] || u.length < 12) return null;
+    const at = (i, ...b) => b.every((x, j) => u[i + j] === x), asc = (i, s) => [...s].every((c, j) => u[i + j] === c.charCodeAt(0));
+    const ok = ext === 'ttf' ? (at(0, 0, 1, 0, 0) || asc(0, 'true')) : ext === 'otf' ? (asc(0, 'OTTO') || at(0, 0, 1, 0, 0))
+      : ext === 'woff' ? asc(0, 'wOFF') : ext === 'woff2' ? asc(0, 'wOF2') : ext === 'png' ? at(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)
+      : (ext === 'jpg' || ext === 'jpeg') ? at(0, 0xff, 0xd8, 0xff) : ext === 'gif' ? (asc(0, 'GIF87a') || asc(0, 'GIF89a')) : (asc(0, 'RIFF') && asc(8, 'WEBP'));
+    return ok ? MEDIA[ext] : null;
+  }
+  async function zipView(prev, cur) {
+    const A = await zipRead(prev, 'The earlier toolbox'), B = await zipRead(cur, 'The toolbox'), wrap = el('div'), rows = [];
+    for (const [n, c] of B) {   // no text file inside may set, hold or newly use a signing key either
+      const t = c.dir ? null : textOf(c.data);
+      if (t == null) continue;
+      const o = A.get(n), ot = o && !o.dir ? textOf(o.data) : null;
+      const k = keyGuard(t, false) || keyLinesSame(ot || '', t);
+      if (k) throw new Error(`${plain(visStr(n), 120)}: ${k}`);
+    }
+    for (const n of [...new Set([...A.keys(), ...B.keys()])].sort()) {
+      const o = A.get(n), c = B.get(n);
+      if (!o) rows.push(['new', n, o, c]); else if (!c) rows.push(['removed', n, o, c]);
+      else if (o.dir !== c.dir || o.sha !== c.sha || o.perm !== c.perm) rows.push(['changed', n, o, c]);
+    }
+    if (!rows.length) { wrap.append(el('p', 'No file inside changed.', 'muted')); return { wrap, count: 0, full: true }; }
+    const ul = el('ul'), budget = { lines: SHOW_LINES, chars: SHOW_CHARS }, whys = [];
+    if (rows.length > KIT_ROWS) whys.push(`${rows.length} files inside changed, more than the ${KIT_ROWS} this page shows`);
+    for (const [kind, n, o, c] of rows.slice(0, KIT_ROWS)) {
+      const li = el('li');
+      li.append(el('span', kind, `tag ${kind}`), document.createTextNode(visStr(n)));
+      if (kind === 'removed') li.append(el('span', o.dir ? ' (folder)' : ` (${o.data.length} bytes)`, 'muted'));
+      else if (c.dir) li.append(el('span', ' (folder)', 'muted'));
+      else if (kind === 'changed' && !o.dir && o.sha === c.sha) li.append(el('span', ` (same content; only its permissions changed: ${o.perm.toString(8)} to ${c.perm.toString(8)})`, 'muted'));
+      else {
+        const before = kind === 'new' || o.dir ? null : o.data, tb = before && textOf(before), ta = textOf(c.data);
+        if (ta != null && (!before || tb != null)) {   // text, decided by the content (not by the name): every line change shown
+          const d = diffView(tb || '', ta, budget);
+          li.append(el('span', ` (${d.add == null ? 'many changes' : `${d.add} line${d.add === 1 ? '' : 's'} added, ${d.del} removed`})`, 'muted'));
+          const det = el('details'); det.append(el('summary', 'Show the changes'), d.wrap); li.append(det);
+          if (!d.full) whys.push(`${visStr(n)}: ${d.why}`);
+        } else {
+          const mk = mediaOf(n, c.data), mo = before && mediaOf(n, before);
+          if (mk && (!before || mo === mk)) li.append(el('p', before ? `${mk} changed: ${before.length} → ${c.data.length} bytes, sha256 ${o.sha.slice(0, 12)} → ${c.sha.slice(0, 12)}.` : `New ${mk.toLowerCase()}: ${c.data.length} bytes, sha256 ${c.sha.slice(0, 12)}.`, 'muted'));
+          else { li.append(el('p', 'Not text, a font or a picture: this page can not show what changed in it.', 'muted')); whys.push(`${visStr(n)} is not text, a font or a picture, so this page can not show what changed in it`); }
+        }
+        if (o && !o.dir && o.perm !== c.perm) li.append(el('span', ` Permissions changed: ${o.perm.toString(8)} to ${c.perm.toString(8)}.`, 'muted'));
+      }
+      ul.append(li);
+    }
+    if (rows.length > KIT_ROWS) ul.append(el('li', `... and ${rows.length - KIT_ROWS} more not shown`, 'muted'));
+    wrap.append(ul);
+    return { wrap, count: rows.length, full: !whys.length, why: whys.slice(0, 3).join('; ') + (whys.length > 3 ? `; and ${whys.length - 3} more` : '') };
+  }
+  async function edVerify(bytes, sigB64) {
+    try { const k = await sub.importKey('spki', unb64(UPDATE_KEY), { name: 'Ed25519' }, false, ['verify']); return await sub.verify({ name: 'Ed25519' }, k, unb64(sigB64.trim()), bytes); } catch (e) { return false; }
+  }
+  async function getBlob(sha256) {
+    const j = await relay('blob', { sha256 });
+    const u = unb64(j.b64);
+    if (hex(await sha(u)) !== sha256) throw new Error('A file from the relay is not the file named in the request.');
+    return u;
+  }
+
+  // ---- the page ----
+  let M = null, MB = null, WRAPS = null, OPEN = null, ITEMS = [], problems = [], tooBigs = [], busy = false;
+  const machineName = m => (m === 'Mac mini' ? 'the Mac mini' : 'the MacBook');
+  function problem(t) { problems.push(t); $('req-problem-text').textContent = problems.join(' '); show('req-problem'); $('approve').disabled = true; }
+  // A change she can't see in full on the phone: Approve stays off (Refuse still works), and the page says to push it from the MacBook.
+  function tooBig(why) { tooBigs.push(why); $('too-big-why').append(el('li', plain(why, 300))); show('too-big'); $('approve').disabled = true; }
+  function startTimer(id, onEnd) {
+    const end = Date.parse(M.expires);
+    const tick = () => {
+      const left = Math.round((end - Date.now()) / 1000);
+      if (left <= 0) { $(id).textContent = 'Time is up: this request expired. Nothing goes live.'; onEnd(); return; }
+      $(id).textContent = `Expires in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+      setTimeout(tick, 1000);
+    };
+    tick();
+  }
+
+  async function load() {
+    let j;
+    try { j = await relay('get', {}); } catch (e) {
+      const why = String(e.message || '');
+      if (why === 'locked') message('This request is locked', 'Too many wrong tries. Nothing goes live. Ask for a new request.', 'bad');
+      else if (why === 'bad link' || why === 'not found') message('This link does not work', 'It may be old or not complete. Open the newest link from Telegram.', 'warn');
+      else message('Could not load the request', 'Check your internet connection and open the link again.', 'warn');
+      return;
+    }
+    MB = unb64(j.manifest_b64);
+    try { M = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(MB)); } catch (e) { message('This request is damaged', 'Nothing goes live.', 'bad'); return; }
+    if (!M || M.v !== 1 || M.id !== ID || M.origin !== location.origin || !['push', 'sign', 'enrol'].includes(M.kind)) { message('This request is not for this page', 'Nothing goes live.', 'bad'); return; }
+    const st = j.status;
+    if (st !== 'waiting') {
+      const t = { approved: ['Already approved', 'This request was already answered.'], refused: ['Not approved', 'You said no to this request. Nothing goes live.'], expired: ['This request expired', 'Nothing goes live. Ask for a new request.'], cancelled: ['This request was cancelled', 'Nothing goes live from it.'], locked: ['This request is locked', 'Nothing goes live.'] }[st] || ['This request is closed', ''];
+      message(t[0], t[1], st === 'approved' ? 'good' : 'warn');
+      return;
+    }
+    WRAPS = j.wraps || null;
+    show('load', false);
+    if (M.kind === 'enrol') return showEnrol();
+    return showRequest();
+  }
+
+  async function showRequest() {
+    const who = machineName(M.machine);
+    $('req-title').textContent = M.kind === 'sign' ? `Sign CEO Studio's program, from ${who}` : `Push from ${who}`;
+    $('req-who').textContent = `Asked by ${who} at ${new Date(M.created).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. Request ${M.id.slice(0, 8)}.`;
+    show('req');
+    const cards = Array.isArray(M.cards) ? M.cards : [];
+    if (cards.length || M.summary) {
+      for (const c of cards) { const li = el('li', plain(c.title, 160)); if (c.id) li.append(el('span', ` (${plain(c.id, 40)})`, 'muted')); $('cards').append(li); }
+      if (M.summary) { $('summary').textContent = plain(M.summary, 300); show('summary'); }
+      show('cards-box');
+    }
+    const why = Array.isArray(M.why) ? M.why.filter(x => x && typeof x === 'object').slice(0, 20) : [];
+    if (why.length) {   // crucial mode: what made this push need her phone (decided on the Mac from the files going out)
+      for (const x of why) { const li = el('li', plain(x.why, 200).replace(/^[a-z]/, c => c.toUpperCase())); if (x.path && !String(x.path).startsWith('(')) li.append(el('span', ` (${plain(x.path, 160)})`, 'muted')); $('why-list').append(li); }
+      const more = Math.max(0, Math.floor(Number(M.why_more) || 0));
+      if (more) { $('why-more').textContent = `And ${more} more.`; show('why-more'); }
+      show('why-box');
+    }
+    if (M.files) {
+      const f = M.files, ch = Array.isArray(f.changed) ? f.changed : [];
+      const n = k => ch.filter(x => x.kind === k).length;
+      $('files-line').textContent = `${f.count} files go out. Compared with the last push: ${f.changed_total || 0} differ (${n('changed')} changed, ${n('new')} new, ${n('removed')} removed${f.more ? `, ${f.more} more not listed` : ''}).`;
+      if (ch.length) {
+        for (const x of ch) { const li = el('li'); li.append(el('span', x.kind, `tag ${x.kind}`), document.createTextNode(plain(x.path, 240))); $('files-list').append(li); }
+        show('files-details');
+      }
+      show('files-box');
+    }
+    $('refuse').disabled = false;
+    startTimer('timer', () => { $('approve').disabled = true; $('refuse').disabled = true; });
+    const sign = Array.isArray(M.sign) ? M.sign : [];
+    if (sign.length) {
+      show('sign-box');
+      $('approve').disabled = true;
+      $('approve').textContent = 'Checking the files...';
+      try { OPEN = await openWraps(WRAPS); } catch (e) { problem(String(e.message || e)); }
+      for (const s of sign) {
+        const box = el('div', null, 'box');
+        box.append(el('h2', `Sign: ${plain(s.label, 120)}`));
+        $('sign-box').append(box);
+        try {
+          const t0 = performance.now();
+          const bytes = await getBlob(s.sha256);
+          if (bytes.length !== s.size) throw new Error('A file has the wrong size.');
+          const isTest = s.path === 'test';
+          const kind = isTest ? 'test' : KNOWN[s.path];
+          if (!kind || !Object.prototype.hasOwnProperty.call(isTest ? { test: 1 } : KNOWN, s.path)) throw new Error(`Not one of CEO Studio's signed files, so this page will not sign it: ${plain(s.path, 120)}`);
+          if (isTest && (s.prev || sign.length !== 1 || M.kind !== 'sign' || bytes.length >= TEST_MAX || !/^[\x20-\x7e\n]+$/.test(td.decode(bytes)))) throw new Error('This is not the short set-up test text, so this page will not sign it.');
+          if (!isTest && !s.prev) throw new Error('There is no earlier signed version to compare with, so this page can not show you what changed. Do not sign this from the phone: it is signed by hand at the MacBook.');
+          // rev3 M1: the key check runs on every text file, whatever its label, and the bytes must really be the labelled kind.
+          const text = textOf(bytes);
+          if (text != null) { const k = keyGuard(text, kind === 'helper'); if (k) throw new Error(k); }
+          if (!isTest) {
+            const got = kindOf(bytes);
+            if (got.kind !== kind) throw new Error(`This file is labelled as ${KIND_NAME[kind]}, but its content is not (${got.kind ? `it is ${KIND_NAME[got.kind]}` : got.why}), so this page will not sign it.`);
+          }
+          box.append(el('p', `${plain(s.path, 200)}, ${kb(s.size)}.${isTest ? '' : ` Checked: the content is ${KIND_NAME[kind]}.`} Fingerprint of the file: ${s.sha256.slice(0, 12)}...`, 'muted'));
+          if (!isTest) {
+            const pb = await getBlob(s.prev.sha256);
+            if (!(await edVerify(pb, s.prev.sig))) throw new Error('The earlier version is not signed with CEO Studio\'s key, so it can\'t be compared.');
+            const pk = kindOf(pb);
+            if (pk.kind !== kind) throw new Error(`The earlier version it is compared with is not ${KIND_NAME[kind]} (${pk.kind ? `it is ${KIND_NAME[pk.kind]}` : pk.why}), so this page will not sign it.`);
+            let full, why;
+            if (kind === 'zip') {
+              const z = await zipView(pb, bytes);
+              box.append(el('p', `Compared with ${plain(s.prev.label, 80)} (signed before): ${z.count} file${z.count === 1 ? '' : 's'} inside changed.`));
+              const det = el('details'); det.append(el('summary', 'See what changed'), z.wrap); box.append(det);
+              full = z.full; why = z.why;
+            } else {
+              const before = textOf(pb);
+              const k = keyLinesSame(before, text);
+              if (k) throw new Error(k);
+              const d = diffView(before, text, { lines: SHOW_LINES, chars: SHOW_CHARS });
+              box.append(el('p', d.add == null ? `Compared with ${plain(s.prev.label, 80)} (signed before): many changes.` : `Compared with ${plain(s.prev.label, 80)} (signed before): ${d.add} lines added, ${d.del} removed.`));
+              const det = el('details'); det.append(el('summary', 'See what changed'), d.wrap); box.append(det);
+              full = d.full; why = d.why;
+            }
+            if (!full) { box.className = 'box warn'; box.append(el('p', 'Too big to check in full on the phone: push it from the MacBook instead.')); tooBig(`${plain(s.label, 80)}: ${why}`); }
+          } else {
+            box.append(el('p', 'Set-up test. The whole text this signs (it can never pass as a program):'));
+            box.append(el('pre', td.decode(bytes), 'test'));
+          }
+          box.dataset.ms = String(Math.round(performance.now() - t0));
+          ITEMS.push({ sha256: s.sha256, bytes: isTest ? cat(enc.encode(P_TEST), bytes) : bytes });
+        } catch (e) { box.className = 'box bad'; box.append(el('p', String(e.message || e))); problem('A file to sign did not check out, so this page will not sign it.'); }
+      }
+      if (!problems.length && !tooBigs.length) { $('approve').disabled = false; $('approve').textContent = 'Approve and sign with my fingerprint'; }
+      else $('approve').textContent = 'Approve with my fingerprint';
+    } else if (!problems.length && !tooBigs.length) $('approve').disabled = false;
+  }
+
+  $('approve').addEventListener('click', async () => {
+    if (busy || problems.length || tooBigs.length) return;
+    busy = true; $('approve').disabled = true; $('refuse').disabled = true;
+    try {
+      const needSign = Array.isArray(M.sign) && M.sign.length > 0;
+      if (needSign && ITEMS.length !== M.sign.length) throw new Error('Not every file was checked.');
+      const t = await touch(await sha(cat(enc.encode(P_APPROVE), MB)), M.creds || [], needSign);
+      const body = { answer: t.a };
+      if (needSign) {
+        if (!t.prf) throw new Error('This passkey can\'t sign (no signing secret from the phone). Use the passkey saved in Google Password Manager.');
+        if (!OPEN) throw new Error(BAD_WRAP);
+        body.sigs = await unwrapAndSign(t.prf, t.a.cred, OPEN, ITEMS);
+        t.prf.fill(0);
+      }
+      await relay('answer', { answer: body });
+      finish('Approved', `${machineName(M.machine)[0].toUpperCase()}${machineName(M.machine).slice(1)} checks your answer and takes it from here. You can close this page.`, 'good');
+    } catch (e) {
+      busy = false;
+      const msg = e && e.name === 'NotAllowedError' ? 'The fingerprint step was cancelled or timed out. Nothing was approved. You can try again.' : `Nothing was approved: ${plain(e && e.message, 200)}`;
+      $('req-problem-text').textContent = msg; show('req-problem');
+      $('approve').disabled = !!(problems.length || tooBigs.length); $('refuse').disabled = false;
+    }
+  });
+  $('refuse').addEventListener('click', async () => {
+    if (busy) return;
+    busy = true; $('approve').disabled = true; $('refuse').disabled = true;
+    try { await relay('answer', { refuse: true }); } catch (e) { /* expired or answered: nothing goes live either way */ }
+    finish('Not approved', 'Nothing goes live from this request.', 'warn');
+  });
+
+  // ---- setting up a new passkey (with her at the MacBook) ----
+  let NEWCRED = null;
+  function showEnrol() {
+    show('enrol');
+    $('enrol-who').textContent = `Asked by ${machineName(M.machine)}. Request ${M.id.slice(0, 8)}.`;
+    $('enrol-what').textContent = `This makes a passkey on this phone named "${plain(M.name, 40)}" for ${plain(M.purpose, 120)}.`;
+    startTimer('enrol-timer', () => { $('enrol-go').disabled = true; $('enrol-go2').disabled = true; });
+  }
+  $('enrol-go').addEventListener('click', async () => {
+    if (busy) return;
+    busy = true; $('enrol-go').disabled = true;
+    try {
+      const c = await navigator.credentials.create({ publicKey: {
+        challenge: await sha(cat(enc.encode(P_ENROL), MB)),
+        rp: { id: location.hostname, name: 'CEO Studio approvals' },
+        user: { id: unb64u(M.user), name: 'CEO Studio approvals', displayName: `CEO Studio approvals (${plain(M.name, 40)})` },
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -8 }, { type: 'public-key', alg: -257 }],
+        authenticatorSelection: { residentKey: 'required', requireResidentKey: true, userVerification: 'required' },
+        attestation: 'none', timeout: 180000,
+        excludeCredentials: (M.exclude || []).map(id => ({ type: 'public-key', id: unb64u(id) })),
+        extensions: { prf: {} } } });
+      const ext = c.getClientExtensionResults ? c.getClientExtensionResults() : {};
+      NEWCRED = { cred: b64u(c.rawId), clientDataJSON: b64u(c.response.clientDataJSON), attestationObject: b64u(c.response.attestationObject), prf_enabled: !!(ext.prf && ext.prf.enabled) };
+      show('enrol-step2');
+      busy = false;
+    } catch (e) {
+      busy = false; $('enrol-go').disabled = false;
+      $('enrol-what').textContent = e && e.name === 'NotAllowedError' ? 'The passkey was not made (cancelled or timed out). You can try again.' : `The passkey was not made: ${plain(e && e.message, 200)}`;
+    }
+  });
+  $('enrol-go2').addEventListener('click', async () => {
+    if (busy || !NEWCRED) return;
+    busy = true; $('enrol-go2').disabled = true;
+    try {
+      const t = await touch(await sha(cat(enc.encode(P_ENROL2), MB)), [NEWCRED.cred], true);
+      if (t.a.cred !== NEWCRED.cred) throw new Error('Another passkey answered.');
+      let x = null;
+      if (t.prf) { x = (await phoneKey(t.prf)).x; t.prf.fill(0); }
+      const code = await codeOf(NEWCRED.cred, NEWCRED.attestationObject, x);
+      await relay('answer', { answer: { enrol: NEWCRED, answer: t.a, x25519: x } });
+      show('enrol-step2', false);
+      $('code').textContent = code;
+      show('enrol-code');
+      if (!x) $('enrol-what').textContent = 'This passkey can approve pushes, but it can\'t sign (no signing secret from the phone). For signing, use Google Password Manager as the passkey provider.';
+      sessionStorage.removeItem('cs-r');
+    } catch (e) {
+      busy = false; $('enrol-go2').disabled = false;
+      $('enrol-what').textContent = e && e.name === 'NotAllowedError' ? 'The second touch was cancelled or timed out. You can try again.' : `Not finished: ${plain(e && e.message, 200)}`;
+    }
+  });
+
+  load().catch(() => message('Something went wrong', 'Nothing was approved. Open the link from Telegram again.', 'warn'));
+})();
+</script>
+</body>
+</html>

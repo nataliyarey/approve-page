@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-K1FJSu/Uyq0KZkzLXNjEID85dMrYI23fvdPeJWP69JE='; style-src 'sha256-4SzIHRMhIGxLjcGnw2sSU74I4Hx1opC6OaH5JAeHsaI='; connect-src https://tfhuosvwqnsntkvtmmuu.supabase.co/functions/v1/phone-approve/; img-src data:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3yIweuFJ69sh114wSdoYJShQI5r0aWijFLAkCA7NZqI='; style-src 'sha256-4SzIHRMhIGxLjcGnw2sSU74I4Hx1opC6OaH5JAeHsaI='; connect-src https://tfhuosvwqnsntkvtmmuu.supabase.co/functions/v1/phone-approve/; img-src data:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="light">
@@ -69,9 +69,9 @@ pre.test { font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace; white-space:
   <section id="req" hidden>
     <h1 id="req-title"></h1>
     <p class="muted" id="req-who"></p>
-    <div class="box" id="cards-box" hidden><h2>What goes live</h2><ul id="cards"></ul><p id="summary" class="muted" hidden></p></div>
+    <div class="box" id="cards-box" hidden><h2 id="cards-h">What goes live</h2><ul id="cards"></ul><p id="summary" class="muted" hidden></p></div>
     <div class="box" id="why-box" hidden><h2>Why your phone</h2><ul id="why-list"></ul><p id="why-more" class="muted" hidden></p></div>
-    <div class="box" id="files-box" hidden><h2>Files</h2><p id="files-line"></p><details id="files-details" hidden><summary>See the file names</summary><ul id="files-list"></ul></details></div>
+    <div class="box" id="files-box" hidden><h2>Files that change</h2><p id="files-line"></p><details id="files-details" hidden><summary>See the file names (technical)</summary><ul id="files-list"></ul></details></div>
     <div id="sign-box" hidden></div>
     <div class="box warn" id="too-big" hidden><h2>Too big for the phone</h2><p id="too-big-text">This change is too big to check on a phone. Push it from the MacBook instead.</p><ul id="too-big-why" class="muted"></ul></div>
     <div class="box bad" id="req-problem" hidden><h2>Do not approve</h2><p id="req-problem-text"></p></div>
@@ -278,6 +278,7 @@ pre.test { font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace; white-space:
   const PACK_M = /^\/\/ CS_PACK_V=\d{13}$/m;
   const LOOSE_PACK = /^\s*\/[/*]\s*CS_PACK_V/;
   const HELPER_TAG = '// CEO-STUDIO-HELPER';            // members' helpers take a new helper only if it starts with this
+  const PLAIN_NAME = { 'public/ceo-studio/helper.mjs': 'The CEO Studio program on members\' computers', 'src/app/lib/recipe-pack/out/recipes.mjs': 'The steps program (how each skill runs)', 'public/ceo-studio/th-kit.zip': 'The video tools pack' };
   const KIND_NAME = { helper: 'CEO Studio\'s helper program', recipes: 'CEO Studio\'s steps program', zip: 'the toolbox (a zip file)' };
   // helper = text with the pinned key line exactly once and no steps program version line; steps program = text with exactly one
   // version line, inside its opening // comment, no key line, and not starting like a helper; toolbox = a zip (its own checks below).
@@ -730,12 +731,17 @@ pre.test { font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace; white-space:
 
   async function showRequest() {
     const who = machineName(M.machine);
-    $('req-title').textContent = M.kind === 'sign' ? `Sign CEO Studio's program, from ${who}` : `Push from ${who}`;
+    // 9 Dec 2026 (card tg-d2a9189a, her words "it got better but still unclear"): plain words up top, the technical lines folded away.
+    // Wording and layout only: every check below is unchanged.
+    const Who = who[0].toUpperCase() + who.slice(1);
+    $('req-title').textContent = M.kind === 'sign' ? `${Who} asks you to sign a new version of CEO Studio's programs` : `${Who} asks to put an update online`;
     $('req-who').textContent = `Asked by ${who} at ${new Date(M.created).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. Request ${M.id.slice(0, 8)}.`;
     show('req');
     const cards = Array.isArray(M.cards) ? M.cards : [];
-    if (cards.length || M.summary) {
-      for (const c of cards) { const li = el('li', plain(c.title, 160)); if (c.id) li.append(el('span', ` (${plain(c.id, 40)})`, 'muted')); $('cards').append(li); }
+    {   // 9 Dec 2026: always shown; with no list of fixes it says so plainly
+      $('cards-h').textContent = M.kind === 'sign' ? 'What it fixes, in plain words' : 'What goes live, in plain words';
+      for (const c of cards) $('cards').append(el('li', plain(c.title, 160)));
+      if (!cards.length) $('cards').append(el('li', 'No list of what it fixes came with it. If you don\'t recognize it, don\'t approve: ask in chat first.'));
       if (M.summary) { $('summary').textContent = plain(M.summary, 300); show('summary'); }
       show('cards-box');
     }
@@ -749,7 +755,8 @@ pre.test { font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace; white-space:
     if (M.files) {
       const f = M.files, ch = Array.isArray(f.changed) ? f.changed : [];
       const n = k => ch.filter(x => x.kind === k).length;
-      $('files-line').textContent = `${f.count} files go out. Compared with the last push: ${f.changed_total || 0} differ (${n('changed')} changed, ${n('new')} new, ${n('removed')} removed${f.more ? `, ${f.more} more not listed` : ''}).`;
+      const tot = f.changed_total || 0;
+      $('files-line').textContent = `${tot} file${tot === 1 ? '' : 's'} different from the last update (${n('changed')} changed, ${n('new')} new, ${n('removed')} removed${f.more ? `, ${f.more} more not listed` : ''}). ${f.count} files go out in all.`;
       if (ch.length) {
         for (const x of ch) { const li = el('li'); li.append(el('span', x.kind, `tag ${x.kind}`), document.createTextNode(plain(x.path, 240))); $('files-list').append(li); }
         show('files-details');
@@ -766,7 +773,10 @@ pre.test { font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace; white-space:
       try { OPEN = await openWraps(WRAPS); } catch (e) { problem(String(e.message || e)); }
       for (const s of sign) {
         const box = el('div', null, 'box');
-        box.append(el('h2', `Sign: ${plain(s.label, 120)}`));
+        const pname = (typeof s.path === 'string' && Object.prototype.hasOwnProperty.call(PLAIN_NAME, s.path)) ? PLAIN_NAME[s.path] : '';
+        box.append(el('h2', pname || (s.path === 'test' ? 'A set-up test (nothing goes live)' : 'A file this page does not know')));
+        const tech = el('details'); tech.append(el('summary', 'Technical details')); box.append(tech);
+        tech.append(el('p', `Name: ${plain(s.label, 120)}`, 'muted'));
         $('sign-box').append(box);
         try {
           const t0 = performance.now();
@@ -784,7 +794,7 @@ pre.test { font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace; white-space:
             const got = kindOf(bytes);
             if (got.kind !== kind) throw new Error(`This file is labelled as ${KIND_NAME[kind]}, but its content is not (${got.kind ? `it is ${KIND_NAME[got.kind]}` : got.why}), so this page will not sign it.`);
           }
-          box.append(el('p', `${plain(s.path, 200)}, ${kb(s.size)}.${isTest ? '' : ` Checked: the content is ${KIND_NAME[kind]}.`} Fingerprint of the file: ${s.sha256.slice(0, 12)}...`, 'muted'));
+          tech.append(el('p', `${plain(s.path, 200)}, ${kb(s.size)}.${isTest ? '' : ` Checked: the content is ${KIND_NAME[kind]}.`} Fingerprint of the file: ${s.sha256.slice(0, 12)}...`, 'muted'));
           if (!isTest) {
             const pb = await getBlob(s.prev.sha256);
             if (!(await edVerify(pb, s.prev.sig))) throw new Error('The earlier version is not signed with CEO Studio\'s key, so it can\'t be compared.');
@@ -793,7 +803,8 @@ pre.test { font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace; white-space:
             let full, why;
             if (kind === 'zip') {
               const z = await zipView(pb, bytes);
-              box.append(el('p', `Compared with ${plain(s.prev.label, 80)} (signed before): ${z.count} file${z.count === 1 ? '' : 's'} inside changed.`));
+              box.append(el('p', z.count ? `${z.count} file${z.count === 1 ? '' : 's'} inside changed since the version you signed before.` : 'Nothing inside changed since the version you signed before: it is only signed again with the rest.'));
+              tech.append(el('p', `Compared with ${plain(s.prev.label, 80)} (signed before).`, 'muted'));
               const det = el('details'); det.append(el('summary', 'See what changed'), z.wrap); box.append(det);
               full = z.full; why = z.why;
             } else {
@@ -801,11 +812,12 @@ pre.test { font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace; white-space:
               const k = keyLinesSame(before, text);
               if (k) throw new Error(k);
               const d = diffView(before, text, { lines: SHOW_LINES, chars: SHOW_CHARS });
-              box.append(el('p', d.add == null ? `Compared with ${plain(s.prev.label, 80)} (signed before): many changes.` : `Compared with ${plain(s.prev.label, 80)} (signed before): ${d.add} lines added, ${d.del} removed.`));
+              box.append(el('p', d.add == null ? 'Many changes since the version you signed before.' : (d.add || d.del) ? `Since the version you signed before: ${d.add} lines added, ${d.del} removed.` : 'Nothing changed since the version you signed before: it is only signed again with the rest.'));
+              tech.append(el('p', `Compared with ${plain(s.prev.label, 80)} (signed before).`, 'muted'));
               const det = el('details'); det.append(el('summary', 'See what changed'), d.wrap); box.append(det);
               full = d.full; why = d.why;
             }
-            if (!full) { box.className = 'box warn'; box.append(el('p', 'Too big to check in full on the phone: push it from the MacBook instead.')); tooBig(`${plain(s.label, 80)}: ${why}`); }
+            if (!full) { box.className = 'box warn'; box.append(el('p', 'Too big to check in full on the phone: push it from the MacBook instead.')); tooBig(`${pname || plain(s.label, 80)}: ${why}`); }
           } else {
             box.append(el('p', 'Set-up test. The whole text this signs (it can never pass as a program):'));
             box.append(el('pre', td.decode(bytes), 'test'));
@@ -813,6 +825,7 @@ pre.test { font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace; white-space:
           box.dataset.ms = String(Math.round(performance.now() - t0));
           ITEMS.push({ sha256: s.sha256, bytes: isTest ? cat(enc.encode(P_TEST), bytes) : bytes });
         } catch (e) { box.className = 'box bad'; box.append(el('p', String(e.message || e))); problem('A file to sign did not check out, so this page will not sign it.'); }
+        box.append(tech);   // 9 Dec 2026: the technical lines go last in the box
       }
       if (!problems.length && !tooBigs.length) { $('approve').disabled = false; $('approve').textContent = 'Approve and sign with my fingerprint'; }
       else $('approve').textContent = 'Approve with my fingerprint';
